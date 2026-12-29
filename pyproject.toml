@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "inventor2freecad"
+description = "Convert Autodesk Inventor parts and assemblies to FreeCAD and STEP"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-2.0-or-later"
+license-files = ["LICENSE"]
+dependencies = ["olefile>=0.47"]
+dynamic = ["version"]
+
+[project.scripts]
+inventor2freecad = "inventor2freecad.cli:main"
+
+[tool.hatch.version]
+path = "src/inventor2freecad/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/inventor2freecad"]
+
+[dependency-groups]
+dev = ["pytest"]

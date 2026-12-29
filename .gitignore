@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+uv.lock
+# never commit CAD data
+*.ipt
+*.iam
+*.idw
+*.FCStd
+*.step
+*.stp
+*.brep
