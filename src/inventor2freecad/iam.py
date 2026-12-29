@@ -15,7 +15,10 @@ from pathlib import PureWindowsPath
 import olefile
 
 _COMPRESSED = re.compile(rb"\x1f\x8b\x08|\x78[\x01\x9c\xda\x5e]")
-_PLACEMENT = re.compile(rb"\x27\x00\x00\x00\x00\x07\x01\x00")
+# Second form: files saved by Inventor 2013 and probably other old versions
+_PLACEMENT = re.compile(rb"(?:\x27\x00\x00\x00\x00|\x25\x00\x00\x00)\x07\x01\x00")
+# Distance of the file number before the component name: current versions, Inventor 2013
+_NUMBER_OFFSETS = (275, 273)
 _OCCURRENCE = re.compile(rb"\x01\x05\x01\x00\x00\x00\x05(....)", re.DOTALL)
 _ID_TAG = b"\x01\x03\x01\x00\x00\x00\x03"
 _TEXT = re.compile(rb"(?:[\x20-\x7e\x80-\xff]\x00|[\x00-\xff][\x01-\x04]){4,}")
@@ -42,6 +45,7 @@ class Occurrence:
     name: str
     file: str
     matrix: list[float]  # 4x4, row-major, translation in mm
+    path: str = ""  # full path as stored by Inventor, usually from another computer
 
 
 def decode_matrix(data: bytes, pos: int) -> list[float]:
@@ -112,13 +116,15 @@ def read_references(data: bytes) -> tuple[list[Reference], list[tuple[str, int, 
             if reference and any(reference.file_id):
                 references.append(reference)
                 end = text.end()
+    known = {reference.number for reference in references}
     occurrences, previous = [], end
     for marker in _OCCURRENCE.finditer(data, end):
         length = struct.unpack("<I", marker.group(1))[0]
         if not 0 < length < 260:
             continue
         name = data[marker.end() : marker.end() + 2 * length].decode("utf-16le", "replace")
-        number = struct.unpack_from("<I", data, marker.start() - 275)[0] if marker.start() >= 275 else 0
+        numbers = [struct.unpack_from("<I", data, marker.start() - o)[0] for o in _NUMBER_OFFSETS if marker.start() >= o]
+        number = next((n for n in numbers if n in known), 0)
         occurrences.append((name, number, data[previous : marker.start()]))
         previous = marker.end() + 2 * length
     return references, occurrences
@@ -162,5 +168,5 @@ def read_assembly(path) -> list[Occurrence]:
     for (name, number, record), matrix in zip(records, placements):
         reference = match_reference(name, number, record, references)
         scaled = [v * 10 if i in (3, 7, 11) else v for i, v in enumerate(matrix)]
-        result.append(Occurrence(name, PureWindowsPath(reference.path).name, scaled))
+        result.append(Occurrence(name, PureWindowsPath(reference.path).name, scaled, reference.path))
     return result

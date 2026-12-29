@@ -36,10 +36,11 @@ def test_scaled_matrix_is_rejected():
     assert not is_rigid([2.0] + [float(v) for v in IDENTITY[1:]])
 
 
-def test_find_placements_keeps_the_order():
+@pytest.mark.parametrize("marker", [b"\x27\0\0\0\0\x07\x01\0", b"\x25\0\0\0\x07\x01\0"])
+def test_find_placements_keeps_the_order(marker):
     first, second = list(IDENTITY), list(IDENTITY)
     first[3], second[3] = 1.5, 2.5
-    record = lambda m: b"\x27\0\0\0\0\x07\x01\0" + b"\0" * 13 + b"\x01\0\0\0" + encode(m)  # noqa: E731
+    record = lambda m: marker + b"\0" * 13 + b"\x01\0\0\0" + encode(m)  # noqa: E731
     assert [m[3] for m in find_placements(record(first) + b"\0" * 9 + record(second))] == [1.5, 2.5]
 
 

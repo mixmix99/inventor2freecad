@@ -4,7 +4,7 @@ Converts a folder of Autodesk Inventor parts (`.ipt`) and **assemblies** (`.iam`
 
 Part geometry is read with the FreeCAD addon [InventorLoader](https://github.com/jmplonka/InventorLoader). That addon does not support assemblies, so this tool reads the component positions from the `.iam` file itself and rebuilds the assembly.
 
-> **Status: early.** So far it has been tested with one real project (68 parts and 11 assemblies including old versions, saved with Inventor 2020 and 2023) on Windows with FreeCAD 26.3. Always check the result before you manufacture anything from it.
+> **Status: early.** So far it has been tested with three real projects (saved with Inventor 2013 to 2023, assemblies with up to 254 components) on Windows with FreeCAD 26.3. Always check the result before you manufacture anything from it.
 
 ## What you get
 
@@ -48,7 +48,7 @@ The exit code is 0 only if everything was converted and no component is missing.
 
 1. The first run downloads a fixed version of InventorLoader and its Python packages into the cache folder and applies [a small patch](src/inventor2freecad/inventorloader.patch). Your own FreeCAD setup and addons are not touched.
 2. Each part is converted in its own FreeCAD process without a window, sewn into a closed solid and checked. A part with gaps is reported as an error, not exported.
-3. For assemblies, each component is matched to its file by the id and file number stored in the `.iam` file. If the match is not clear, the assembly fails with an error instead of guessing.
+3. For assemblies, each component is matched to its file by the id and file number stored in the `.iam` file. If the match is not clear, the assembly fails with an error instead of guessing. If several folders contain a file with the same name, the stored folder decides.
 4. Missing DIN 7991 / CNS 4558 countersunk screws are replaced by simplified ones without thread. Other missing files are reported.
 
 The patch fixes two errors in InventorLoader's STEP output: weighted spline curves were written with two extra values, and concave spheres with a negative radius.
@@ -56,7 +56,7 @@ The patch fixes two errors in InventorLoader's STEP output: weighted spline curv
 ## Known limits
 
 - Assemblies inside assemblies are implemented but have not been tested with real files.
-- Inventor versions other than 2020 and 2023 may store positions differently.
+- Inventor versions other than 2013, 2017, 2020 and 2023 may store positions differently.
 - With `--old-versions`, a backup assembly uses the current parts, because it refers to them by their normal names.
 - Suppressed components, iParts/iAssemblies and flexible parts are untested.
 - Linux and macOS are untested.

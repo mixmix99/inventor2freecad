@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from . import __version__
 from .addon import executable, find_freecad, prepare
@@ -46,9 +46,24 @@ class Runner:
         return json.loads(target.read_text(encoding="utf-8"))
 
 
-def find_file(name: str, folder: Path, root: Path, files: list[Path]) -> Path | None:
-    """Locate a referenced file: next to the assembly, then in its parents, then anywhere if unique."""
+def _shared_tail(file: Path, stored: str) -> int:
+    """Number of equal path components, counted from the file name upwards."""
+    count = 0
+    for a, b in zip(reversed(file.parts), reversed(PureWindowsPath(stored).parts)):
+        if a.lower() != b.lower():
+            break
+        count += 1
+    return count
+
+
+def find_file(name: str, folder: Path, root: Path, files: list[Path], stored: str = "") -> Path | None:
+    """Locate a referenced file: by its stored folder, next to the assembly, in its parents, then anywhere if unique."""
     same = [f for f in files if f.name.lower() == name.lower()]
+    # Different parts can have the same name in different folders
+    if len(same) > 1 and stored:
+        tails = [_shared_tail(f, stored) for f in same]
+        if max(tails) > 1 and tails.count(max(tails)) == 1:
+            return same[tails.index(max(tails))]
     while True:
         for file in same:
             if file.parent == folder:
@@ -66,7 +81,7 @@ def build_tree(path: Path, root: Path, files: list[Path], breps: dict[Path, str]
     nodes = []
     for item in read_assembly(path):
         node = dict(label=item.name, matrix=item.matrix)
-        file = find_file(item.file, path.parent, root, files)
+        file = find_file(item.file, path.parent, root, files, item.path)
         if not file:
             file = find_file(item.name + Path(item.file).suffix, path.parent, root, files)
             if file:
